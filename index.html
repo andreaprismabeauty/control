@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prisma Beauty Studio | Gestión</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital@1&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/seguimiento.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <h1>Prisma Beauty Studio</h1>
+            <p class="subtitle" id="main-subtitle">Control de Ingresos</p>
+        </header>
+
+        <div id="vista-ingresos">
+            <section class="form-card">
+                <form id="registro-form">
+                    <input type="text" id="cliente" placeholder="Nombre de la clienta">
+                    <input type="text" id="servicio" placeholder="Servicio (ej. Manicura Rusa)" required>
+                    
+                    <div class="row">
+                        <input type="text" id="monto" placeholder="Monto USD $" inputmode="decimal">
+                        <input type="text" id="monto_bs_input" placeholder="Monto BS" inputmode="numeric">
+                    </div>
+                    <div id="live-calc" style="font-size: 0.75rem; color: #d4af37; margin: -8px 0 10px 5px; font-weight: 600; min-height: 15px;"></div>
+
+                    <div class="row">
+                        <input type="text" id="tasa" placeholder="Tasa BS" inputmode="decimal" required>
+                        <input type="date" id="fecha" required>
+                    </div>
+
+                    <input type="text" id="metodo-pago" placeholder="Método de Pago" required>
+                    <button type="submit" id="btn-guardar">Registrar Servicio</button>
+                </form>
+            </section>
+
+            <section class="stats-grid">
+                <div class="stat-box">
+                    <span>Mi 40%</span>
+                    <h2 id="split-yo">$0,00</h2>
+                    <small id="yo-bs">0,00 BS</small>
+                </div>
+                <div class="stat-box">
+                    <span>Local 60%</span>
+                    <h2 id="split-local">$0,00</h2>
+                    <small id="local-bs">0,00 BS</small>
+                </div>
+            </section>
+
+            <div style="padding: 0 5px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 10px;">
+                <button id="btn-reporte" style="background: #670000e2; color: white; border: none; width: 100%; padding: 12px; border-radius: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                    Generar Reporte Semanal (PDF)
+                </button>
+                
+                <button onclick="cambiarVista('seguimiento')" style="background: var(--dark-text); color: white; border: none; width: 100%; padding: 12px; border-radius: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                    Seguimiento de Clientas
+                </button>
+            </div>
+<button onclick="cambiarVista('citas')" style="background: #b5921c; color: white; border: none; width: 100%; padding: 12px; border-radius: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px;">
+    📅 Agendador de Citas
+</button>
+            <div class="history-header">
+                <h3>Historial de Ventas</h3>
+                <a href="https://supabase.com/dashboard/project/uhlztqqmhjwwlxqewbgd/editor/17545?schema=public" target="_blank" class="db-link" title="Ver base de datos">
+                    <span class="online-dot" style="background: #10b981;"></span>
+                    Base de datos
+                </a>
+            </div>
+
+            <div id="lista-registros" class="scroll-area"></div>
+        </div>
+
+        <div id="vista-seguimiento" style="display: none; padding: 0 5px;">
+            <div style="margin-bottom: 15px;">
+                <button onclick="cambiarVista('ingresos')" style="background: none; border: none; color: var(--gold); font-size: 1.4rem; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 0;">
+                    ← <span style="font-size: 1rem; font-family: 'Poppins'; font-weight: 600;">Volver</span>
+                </button>
+            </div>
+
+               <section class="crm-form">
+                <h3 style="font-family: 'Playfair Display'; font-style: italic; color: var(--gold); text-align: center; margin-top: 0;">Agendar Seguimiento</h3>
+                <form id="crm-form-element">
+                    <input type="text" id="crm-nombre" placeholder="Nombre y Apellido" required>
+                    <input type="text" id="crm-servicio" placeholder="Tipo de Servicio (ej. Kapping)">
+                    <div style="margin-bottom: 5px; font-size: 0.8rem; color: #666; padding-left: 5px;">Fecha del servicio realizado:</div>
+                    <input type="date" id="crm-fecha" required>
+                    <button type="submit" style="background: var(--gold); margin-top: 10px;">Guardar para Recordatorio</button>
+                </form>
+            </section>
+
+            <div class="history-header" style="margin-top: 25px;">
+                <h3 style="font-size: 1.1rem;">Listado de Clientes</h3>
+                <a href="https://supabase.com/dashboard/project/uhlztqqmhjwwlxqewbgd/editor/17913?schema=public" target="_blank" class="db-link" title="Ver base de datos">
+                    <span class="online-dot" style="background: #10b981;"></span>
+                    Base de datos
+                </a>
+            </div>
+
+            <div id="crm-lista" style="margin-top: 15px;"></div>
+    </div> 
+
+    <div id="vista-citas" style="display: none; padding: 0 5px;">
+        <div style="margin-bottom: 15px;">
+            <button onclick="cambiarVista('ingresos')" style="background: none; border: none; color: #b5921c; font-size: 1.4rem; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 0;">
+                ← <span style="font-size: 1rem; font-family: 'Poppins'; font-weight: 600;">Volver</span>
+            </button>
+        </div>
+
+        <section class="crm-form" style="border-color: #f3e5ab; padding: 20px;">
+            <h3 style="font-family: 'Playfair Display'; font-style: italic; color: #b5921c; text-align: center; margin-top: 0; margin-bottom: 20px;">Nueva Cita</h3>
+            
+            <form id="citas-form-element">
+                <input type="text" id="cita-nombre" placeholder="Nombre de la clienta" required>
+                <input type="text" id="cita-servicio" placeholder="Servicio (ej. Kapping)" required>
+                
+                <div style="margin-bottom: 5px; font-size: 0.75rem; color: #94a3b8; text-align: center; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;">Fecha de la cita</div>
+                <input type="date" id="cita-fecha" style="text-align: center; border: none; border-bottom: 1px solid #eee; width: 100%; margin-bottom: 20px;" required>
+
+                <div style="display: flex; gap: 10px; margin-bottom: 25px;">
+                    <div style="flex: 1; display: flex; flex-direction: column; align-items: center;">
+                        <label style="font-size: 0.65rem; color: #94a3b8; margin-bottom: 5px; text-transform: uppercase; font-weight: 700;">Desde</label>
+                        <input type="time" id="cita-inicio" style="width: 100%; border: none; border-bottom: 1px solid #eee; background: transparent; text-align: center; padding: 8px 0; font-size: 1rem;" required>
+                    </div>
+
+                    <div style="flex: 1; display: flex; flex-direction: column; align-items: center;">
+                        <label style="font-size: 0.65rem; color: #94a3b8; margin-bottom: 5px; text-transform: uppercase; font-weight: 700;">Hasta</label>
+                        <input type="time" id="cita-fin" style="width: 100%; border: none; border-bottom: 1px solid #eee; background: transparent; text-align: center; padding: 8px 0; font-size: 1rem;" required>
+                    </div>
+                </div>
+
+                <button type="submit" style="background: #b5921c; color: white; border: none; padding: 14px; border-radius: 50px; width: 100%; font-weight: 600; cursor: pointer; box-shadow: 0 4px 10px rgba(181, 146, 28, 0.2);">
+                    Agendar Cita
+                </button>
+            </form>
+        </section>
+
+        <div class="history-header" style="margin-top: 25px;">
+            <h3 style="font-size: 1.1rem;">Próximas Citas</h3>
+            <a href="https://supabase.com/dashboard/project/uhlztqqmhjwwlxqewbgd/editor/17983?schema=public" target="_blank" class="db-link" title="Ver base de datos">
+                <span class="online-dot" style="background: #10b981;"></span>
+                Base de datos
+            </a>
+        </div>
+
+        <div id="citas-lista" style="margin-top: 15px;"></div>
+    </div>
+
+<script>
+    function cambiarVista(vista) {
+        const ingresos = document.getElementById('vista-ingresos');
+        const seguimiento = document.getElementById('vista-seguimiento');
+        const citas = document.getElementById('vista-citas');
+        const sub = document.getElementById('main-subtitle');
+
+        // Resetear vistas
+        ingresos.style.display = 'none';
+        seguimiento.style.display = 'none';
+        citas.style.display = 'none';
+
+        if (vista === 'seguimiento') {
+            seguimiento.style.display = 'block';
+            sub.innerText = "Seguimiento de Clientas";
+            if (typeof renderCRM === "function") renderCRM();
+        } else if (vista === 'citas') {
+            citas.style.display = 'block';
+            sub.innerText = "Agendador de Citas";
+            if (typeof renderCitas === "function") renderCitas();
+        } else {
+            ingresos.style.display = 'block';
+            sub.innerText = "Control de Ingresos";
+        }
+
+        localStorage.setItem('prisma_vista_activa', vista);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+</script>
+
+  <script src="js/app.js"></script>
+<script src="js/seguimiento.js"></script>
+<script src="js/citas.js"></script>
+
+<script>
+    // UNA SOLA FUNCIÓN PARA TODO
+    function cambiarVista(vista) {
+        const ingresos = document.getElementById('vista-ingresos');
+        const seguimiento = document.getElementById('vista-seguimiento');
+        const citas = document.getElementById('vista-citas');
+        const sub = document.getElementById('main-subtitle');
+
+        // 1. Ocultamos TODO primero para limpiar la pantalla
+        ingresos.style.display = 'none';
+        seguimiento.style.display = 'none';
+        citas.style.display = 'none';
+
+        // 2. Mostramos solo lo que necesitamos
+        if (vista === 'seguimiento') {
+            seguimiento.style.display = 'block';
+            sub.innerText = "Seguimiento de Clientas";
+            if (typeof renderCRM === "function") renderCRM();
+        } 
+        else if (vista === 'citas') {
+            citas.style.display = 'block';
+            sub.innerText = "Agendador de Citas";
+            if (typeof renderCitas === "function") renderCitas();
+        } 
+        else {
+            ingresos.style.display = 'block';
+            sub.innerText = "Control de Ingresos";
+            if (typeof render === "function") render(); // Renderiza el historial de ventas
+        }
+
+        // Guardar la vista para que no se pierda al recargar
+        localStorage.setItem('prisma_vista_activa', vista);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Al cargar la página, recuperar la última vista guardada
+    document.addEventListener('DOMContentLoaded', () => {
+        const ultimaVista = localStorage.getItem('prisma_vista_activa') || 'ingresos';
+        cambiarVista(ultimaVista);
+    });
+</script>
